@@ -5,6 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>インターバルタイマー</title>
     <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --work-color: #3b82f6;
+            --work-bg: #dbeafe;
+            --rest-color: #f59e0b;
+            --rest-bg: #fef3c7;
+            --button-bg: #1a1a1a;
+            --button-text: #ffffff;
+            --button-disabled: #cccccc;
+            --progress-bg: #e5e5e5;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --work-color: #60a5fa;
+            --work-bg: #1e3a5f;
+            --rest-color: #fbbf24;
+            --rest-bg: #5c4a1f;
+            --button-bg: #ffffff;
+            --button-text: #1a1a1a;
+            --button-disabled: #4a4a4a;
+            --progress-bg: #3d3d3d;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -12,236 +44,489 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: background-color 0.5s ease;
+            transition: background 0.3s, color 0.3s;
         }
 
         .container {
-            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
             padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
             width: 100%;
-            max-width: 400px;
         }
 
-        .mode {
-            font-size: 2rem;
-            font-weight: bold;
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 20px;
-            color: white;
+        }
+
+        .theme-toggle {
+            background: var(--bg-secondary);
+            border: none;
+            padding: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            min-width: 44px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .phase-indicator {
+            text-align: center;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            transition: all 0.5s ease;
+        }
+
+        .phase-indicator.work {
+            background: var(--work-bg);
+            color: var(--work-color);
+        }
+
+        .phase-indicator.rest {
+            background: var(--rest-bg);
+            color: var(--rest-color);
+        }
+
+        .phase-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 0.1em;
         }
 
         .timer-display {
-            font-size: 5rem;
-            font-weight: bold;
-            color: white;
+            text-align: center;
             margin: 30px 0;
+        }
+
+        .time {
+            font-size: clamp(4rem, 15vw, 8rem);
+            font-weight: 700;
             font-variant-numeric: tabular-nums;
+            line-height: 1;
         }
 
-        .round-info {
-            font-size: 1.2rem;
-            color: white;
-            margin-bottom: 30px;
-            opacity: 0.9;
+        .cycle-count {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 20px;
         }
 
-        .buttons {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        button {
-            padding: 15px 40px;
-            font-size: 1.2rem;
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-            transition: transform 0.1s, opacity 0.2s;
+        .cycle-count span {
             font-weight: bold;
+            color: var(--text-primary);
         }
 
-        button:active {
+        .progress-container {
+            margin-bottom: 30px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--progress-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--work-color);
+            transition: width 1s linear, background 0.5s ease;
+            border-radius: 4px;
+        }
+
+        .progress-fill.rest {
+            background: var(--rest-color);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: auto;
+        }
+
+        .btn {
+            padding: 18px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            min-height: 54px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active {
             transform: scale(0.95);
         }
 
-        button:disabled {
+        .btn-primary {
+            background: var(--button-bg);
+            color: var(--button-text);
+            grid-column: span 2;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
 
-        #startBtn {
-            background-color: white;
-            color: #333;
+        .status-running .btn-start {
+            display: none !important;
         }
 
-        #pauseBtn {
-            background-color: #ddd;
-            color: #333;
+        .status-running .btn-pause {
+            display: flex !important;
         }
 
-        #resetBtn {
-            background-color: rgba(255, 255, 255, 0.3);
-            color: white;
+        .status-paused .btn-pause {
+            display: none !important;
         }
 
-        /* モード別の背景色 */
-        body.work-mode {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .status-paused .btn-start {
+            display: flex !important;
         }
 
-        body.rest-mode {
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        .status-stopped .btn-pause {
+            display: none !important;
         }
 
-        body.idle {
-            background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
-        }
-
-        @media (max-width: 400px) {
-            .timer-display {
-                font-size: 4rem;
+        @media (orientation: landscape) and (max-height: 500px) {
+            .container {
+                padding: 10px;
             }
-            .mode {
-                font-size: 1.5rem;
+
+            .time {
+                font-size: clamp(2.5rem, 10vw, 5rem);
+                margin: 15px 0;
             }
+
+            .phase-indicator {
+                padding: 8px;
+                margin-bottom: 10px;
+            }
+
+            .phase-name {
+                font-size: 1.2rem;
+            }
+
+            .btn {
+                padding: 12px;
+                font-size: 1rem;
+                min-height: 44px;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .phase-indicator.animate {
+            animation: pulse 0.3s ease;
         }
     </style>
 </head>
-<body class="idle">
+<body>
     <div class="container">
-        <div class="mode" id="modeDisplay">準備完了</div>
-        <div class="timer-display" id="timerDisplay">10:00</div>
-        <div class="round-info" id="roundInfo">セット 1</div>
-        <div class="buttons">
-            <button id="startBtn">スタート</button>
-            <button id="pauseBtn" style="display: none;">一時停止</button>
-            <button id="resetBtn">リセット</button>
+        <div class="header">
+            <div></div>
+            <button class="theme-toggle" id="themeToggle" aria-label="テーマ切替">
+                🌙
+            </button>
+        </div>
+
+        <div class="phase-indicator work" id="phaseIndicator">
+            <div class="phase-name" id="phaseName">WORK</div>
+        </div>
+
+        <div class="timer-display">
+            <div class="time" id="timerDisplay">10:00</div>
+        </div>
+
+        <div class="cycle-count">
+            サイクル: <span id="cycleCount">1</span>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="btnStart">▶ スタート</button>
+            <button class="btn btn-primary btn-pause" id="btnPause">⏸ 一時停止</button>
+            <button class="btn btn-secondary" id="btnReset" disabled>↺ リセット</button>
+            <button class="btn btn-secondary" id="btnSkip" disabled>⏭ スキップ</button>
         </div>
     </div>
 
     <script>
-        // タイマー設定
-        const WORK_TIME = 10 * 60;  // 10分
-        const REST_TIME = 10;       // 10秒
+        // 設定
+        const WORK_DURATION = 600; // 10分
+        const REST_DURATION = 10;  // 10秒
 
         // 状態
-        let currentTime = WORK_TIME;
-        let isRunning = false;
-        let isWorkMode = true;
-        let currentRound = 1;
-        let timerId = null;
+        let state = {
+            isRunning: false,
+            hasStarted: false,
+            currentPhase: 'work', // 'work' or 'rest'
+            remainingSeconds: WORK_DURATION,
+            cycleCount: 1,
+            intervalId: null,
+            wakeLock: null
+        };
 
         // DOM要素
-        const timerDisplay = document.getElementById('timerDisplay');
-        const modeDisplay = document.getElementById('modeDisplay');
-        const roundInfo = document.getElementById('roundInfo');
-        const startBtn = document.getElementById('startBtn');
-        const pauseBtn = document.getElementById('pauseBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const body = document.body;
+        const elements = {
+            timerDisplay: document.getElementById('timerDisplay'),
+            phaseIndicator: document.getElementById('phaseIndicator'),
+            phaseName: document.getElementById('phaseName'),
+            cycleCount: document.getElementById('cycleCount'),
+            progressFill: document.getElementById('progressFill'),
+            btnStart: document.getElementById('btnStart'),
+            btnPause: document.getElementById('btnPause'),
+            btnReset: document.getElementById('btnReset'),
+            btnSkip: document.getElementById('btnSkip'),
+            themeToggle: document.getElementById('themeToggle'),
+            body: document.body
+        };
 
-        // 時間表示フォーマット
+        // Audio Context for notifications
+        let audioContext = null;
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playNotificationSound() {
+            initAudioContext();
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = state.currentPhase === 'work' ? 880 : 440;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function vibrate() {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(state.currentPhase === 'work' ? [200, 100, 200] : [100]);
+            }
+        }
+
+        // Wake Lock API
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    state.wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.log('Wake Lock error:', err);
+                }
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (state.wakeLock) {
+                try {
+                    await state.wakeLock.release();
+                    state.wakeLock = null;
+                } catch (err) {
+                    console.log('Wake Lock release error:', err);
+                }
+            }
+        }
+
+        // 時間フォーマット
         function formatTime(seconds) {
             const mins = Math.floor(seconds / 60);
             const secs = seconds % 60;
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
         }
 
-        // 表示更新
+        // 画面更新
         function updateDisplay() {
-            timerDisplay.textContent = formatTime(currentTime);
+            elements.timerDisplay.textContent = formatTime(state.remainingSeconds);
+            elements.cycleCount.textContent = state.cycleCount;
 
-            if (isWorkMode) {
-                modeDisplay.textContent = 'ワーク';
-                body.className = 'work-mode';
-            } else {
-                modeDisplay.textContent = 'レスト';
-                body.className = 'rest-mode';
-            }
+            const duration = state.currentPhase === 'work' ? WORK_DURATION : REST_DURATION;
+            const progress = (state.remainingSeconds / duration) * 100;
+            elements.progressFill.style.width = `${progress}%`;
 
-            roundInfo.textContent = `セット ${currentRound}`;
+            elements.phaseIndicator.className = `phase-indicator ${state.currentPhase}`;
+            elements.phaseName.textContent = state.currentPhase === 'work' ? 'WORK' : 'REST';
+            elements.progressFill.className = `progress-fill ${state.currentPhase}`;
         }
 
-        // バイブレーション通知
-        function vibrate() {
-            if ('vibrate' in navigator) {
-                navigator.vibrate([200, 100, 200]);
+        function updateButtons() {
+            let statusClass;
+            if (!state.hasStarted) {
+                statusClass = 'status-stopped';
+            } else if (state.isRunning) {
+                statusClass = 'status-running';
+            } else {
+                statusClass = 'status-paused';
             }
+            elements.body.className = statusClass;
+
+            elements.btnStart.disabled = state.isRunning;
+            elements.btnPause.disabled = !state.isRunning;
+            elements.btnReset.disabled = !state.hasStarted;
+            elements.btnSkip.disabled = !state.isRunning && !state.hasStarted;
+
+            if (state.hasStarted && !state.isRunning) {
+                elements.btnStart.textContent = '▶ 再開';
+            } else {
+                elements.btnStart.textContent = '▶ スタート';
+            }
+        }
+
+        // フェーズ切り替え
+        function switchPhase() {
+            playNotificationSound();
+            vibrate();
+
+            elements.phaseIndicator.classList.add('animate');
+            setTimeout(() => elements.phaseIndicator.classList.remove('animate'), 300);
+
+            if (state.currentPhase === 'work') {
+                state.currentPhase = 'rest';
+                state.remainingSeconds = REST_DURATION;
+            } else {
+                state.currentPhase = 'work';
+                state.remainingSeconds = WORK_DURATION;
+                state.cycleCount++;
+            }
+
+            updateDisplay();
         }
 
         // タイマー処理
         function tick() {
-            if (currentTime > 0) {
-                currentTime--;
+            if (state.remainingSeconds > 0) {
+                state.remainingSeconds--;
                 updateDisplay();
             } else {
-                // タイマー終了時の処理
-                vibrate();
-
-                if (isWorkMode) {
-                    // ワーク終了 → レスト開始
-                    isWorkMode = false;
-                    currentTime = REST_TIME;
-                } else {
-                    // レスト終了 → ワーク開始
-                    isWorkMode = true;
-                    currentRound++;
-                    currentTime = WORK_TIME;
-                }
-                updateDisplay();
-                vibrate();
+                switchPhase();
             }
         }
 
-        // スタート
-        function start() {
-            if (!isRunning) {
-                isRunning = true;
-                startBtn.style.display = 'none';
-                pauseBtn.style.display = 'block';
-                timerId = setInterval(tick, 1000);
-            }
+        // タイマー開始/再開
+        function startTimer() {
+            initAudioContext();
+            state.isRunning = true;
+            state.hasStarted = true;
+            state.intervalId = setInterval(tick, 1000);
+            requestWakeLock();
+            updateButtons();
         }
 
         // 一時停止
-        function pause() {
-            if (isRunning) {
-                isRunning = false;
-                clearInterval(timerId);
-                startBtn.style.display = 'block';
-                pauseBtn.style.display = 'none';
-                startBtn.textContent = '再開';
-            }
+        function pauseTimer() {
+            state.isRunning = false;
+            clearInterval(state.intervalId);
+            releaseWakeLock();
+            updateButtons();
         }
 
         // リセット
-        function reset() {
-            isRunning = false;
-            clearInterval(timerId);
-            currentTime = WORK_TIME;
-            isWorkMode = true;
-            currentRound = 1;
-            startBtn.style.display = 'block';
-            pauseBtn.style.display = 'none';
-            startBtn.textContent = 'スタート';
-            body.className = 'idle';
+        function resetTimer() {
+            pauseTimer();
+            state.hasStarted = false;
+            state.currentPhase = 'work';
+            state.remainingSeconds = WORK_DURATION;
+            state.cycleCount = 1;
             updateDisplay();
+            updateButtons();
+        }
+
+        // スキップ
+        function skipPhase() {
+            switchPhase();
+        }
+
+        // テーマ切り替え
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                elements.themeToggle.textContent = '☀️';
+            } else {
+                elements.themeToggle.textContent = '🌙';
+            }
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            elements.themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
         }
 
         // イベントリスナー
-        startBtn.addEventListener('click', start);
-        pauseBtn.addEventListener('click', pause);
-        resetBtn.addEventListener('click', reset);
+        elements.btnStart.addEventListener('click', startTimer);
+        elements.btnPause.addEventListener('click', pauseTimer);
+        elements.btnReset.addEventListener('click', resetTimer);
+        elements.btnSkip.addEventListener('click', skipPhase);
+        elements.themeToggle.addEventListener('click', toggleTheme);
 
-        // 初期表示
+        // ページ可視性変更時のWake Lock再取得
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && state.isRunning) {
+                await requestWakeLock();
+            }
+        });
+
+        // 初期化
+        initTheme();
         updateDisplay();
+        updateButtons();
     </script>
 </body>
 </html>
